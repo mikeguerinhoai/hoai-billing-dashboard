@@ -1,0 +1,26 @@
+{
+  "packages": {
+    "Starter": {
+      "included_calls": 200,
+      "monthly_price": 500,
+      "overage_rate": 1.50,
+      "avg_agent_cost_per_call": 8.50
+    },
+    "Professional": {
+      "included_calls": 500,
+      "monthly_price": 1000,
+      "overage_rate": 1.25,
+      "avg_agent_cost_per_call": 8.50
+    },
+    "Enterprise": {
+      "included_calls": 1500,
+      "monthly_price": 2500,
+      "overage_rate": 1.00,
+      "avg_agent_cost_per_call": 8.50
+    }
+  },
+  "customer_packages": {
+  },
+  "custom_overrides": {},
+  "credits": {}
+}

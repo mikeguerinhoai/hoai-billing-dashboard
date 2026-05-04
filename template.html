@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOAi Billing Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+:root {
+  --bg: #ffffff;
+  --card: #f9fafb;
+  --surface: #f3f4f6;
+  --hover: #f0f0f5;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #111827;
+  --muted: #6b7280;
+  --accent: #4f46e5;
+  --accent-light: #eef2ff;
+  --green: #059669;
+  --green-light: #ecfdf5;
+  --red: #dc2626;
+  --red-light: #fef2f2;
+  --amber: #d97706;
+  --amber-light: #fffbeb;
+  --radius: .5rem;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; font-size: 14px; }
+.container { max-width: 100%; margin: 0 auto; padding: 0 1.5rem; }
+
+/* Header */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: .75rem 0;
+}
+header .container { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
+header h1 { font-size: 1.15rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: .5rem; }
+header h1 .logo { color: var(--accent); }
+header .meta { color: var(--muted); font-size: .8rem; text-align: right; }
+
+/* Navigation */
+nav {
+  position: sticky; top: 49px; z-index: 90;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+}
+nav .container { display: flex; gap: 0; }
+nav button {
+  padding: .6rem 1.25rem;
+  background: none; border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: inherit; font-size: .85rem; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: all .15s ease;
+}
+nav button:hover:not(.active) { color: var(--text); background: var(--surface); }
+nav button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+/* Main */
+main { padding: 1rem 0 3rem; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+table { width: 100%; border-collapse: collapse; font-size: .8rem; white-space: nowrap; line-height: 1.6; }
+thead th {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--card);
+  text-align: right; padding: .6rem .75rem;
+  border-bottom: 2px solid var(--border-strong);
+  color: var(--muted); text-transform: uppercase; font-size: .7rem; font-weight: 600; letter-spacing: .03em;
+  cursor: pointer; user-select: none;
+}
+thead th:first-child { text-align: left; position: sticky; left: 0; z-index: 20; background: var(--card); min-width: 180px; }
+thead th:hover { color: var(--text); }
+thead th.day-col { min-width: 42px; padding: .6rem .4rem; }
+thead th.group-start { border-left: 2px solid var(--border-strong); }
+tbody td { padding: .55rem .75rem; border-bottom: 1px solid var(--border); text-align: right; }
+tbody td:first-child { text-align: left; font-weight: 500; position: sticky; left: 0; background: var(--bg); z-index: 5; }
+tbody td.day-col { padding: .45rem .4rem; color: var(--muted); }
+tbody td.group-start { border-left: 2px solid var(--border-strong); }
+tbody tr:hover td { background: var(--hover); }
+tbody tr:hover td:first-child { background: var(--hover); }
+
+/* Sum row */
+tfoot td {
+  padding: .6rem .75rem; border-top: 2px solid var(--border-strong);
+  font-weight: 700; text-align: right; background: var(--card);
+}
+tfoot td:first-child { text-align: left; position: sticky; left: 0; z-index: 5; background: var(--card); }
+tfoot td.group-start { border-left: 2px solid var(--border-strong); }
+
+/* Expandable rows */
+.expand-row { cursor: pointer; }
+.expand-row:hover td { background: var(--accent-light); }
+.expand-row td:first-child { font-weight: 600; }
+.child-row td { font-size: .75rem; color: var(--muted); }
+.child-row td:first-child { padding-left: 1.5rem; font-weight: 400; }
+
+/* Credit badge */
+.credit-badge {
+  display: inline-flex; align-items: center; gap: .25rem;
+  background: var(--green-light); color: var(--green);
+  padding: .1rem .4rem; border-radius: 999px;
+  font-size: .7rem; font-weight: 600;
+}
+
+/* Unassigned */
+.unassigned { color: var(--muted); font-style: italic; }
+
+/* Chart sections */
+.chart-section {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Contracts toolbar */
+.contracts-toolbar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.contracts-toolbar button {
+  padding: .45rem 1rem; border-radius: var(--radius); font-family: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); transition: all .15s ease;
+}
+.contracts-toolbar .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+.contracts-toolbar .btn-accent:disabled { opacity: .4; cursor: default; }
+.contracts-toolbar .btn-accent:hover:not(:disabled) { opacity: .85; }
+.contracts-toolbar .btn-muted { background: var(--bg); color: var(--text); }
+.contracts-toolbar .btn-muted:hover { background: var(--surface); }
+
+/* Status badges */
+.status-badge {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .15rem .5rem; border-radius: 999px;
+  font-size: .7rem; font-weight: 600; text-transform: capitalize;
+}
+.status-active { background: var(--green-light); color: var(--green); }
+.status-terminated { background: var(--red-light); color: var(--red); }
+.status-paused { background: var(--amber-light); color: var(--amber); }
+
+/* Terminated row */
+.row-terminated td { opacity: .55; }
+.row-terminated td:first-child { text-decoration: line-through; text-decoration-color: var(--muted); }
+
+/* Insights */
+.insights-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.insight-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+.insight-card .label { font-size: .75rem; color: var(--muted); text-transform: uppercase; font-weight: 600; letter-spacing: .03em; margin-bottom: .25rem; }
+.insight-card .value { font-size: 1.75rem; font-weight: 700; color: var(--text); }
+.insight-card.warn .value { color: var(--amber); }
+.insight-card.critical .value { color: var(--red); }
+.insight-card.ok .value { color: var(--green); }
+.insights-section { margin-bottom: 1.5rem; }
+.insights-section h3 { font-size: .9rem; font-weight: 600; margin-bottom: .75rem; color: var(--text); }
+.badge-upgrade { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: var(--amber-light); color: var(--amber); }
+.badge-downgrade { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: var(--green-light); color: var(--green); }
+.badge-fit { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: var(--accent-light); color: var(--accent); }
+.badge-unassigned { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: var(--surface); color: var(--muted); }
+.badge-critical { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: var(--red-light); color: var(--red); }
+.badge-warning { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: var(--amber-light); color: var(--amber); }
+
+/* Renewal countdown */
+.renewal-badge {
+  display: inline-flex; align-items: center; gap: .25rem;
+  padding: .1rem .45rem; border-radius: 999px;
+  font-size: .7rem; font-weight: 600;
+}
+.renewal-safe { background: var(--green-light); color: var(--green); }
+.renewal-warn { background: var(--amber-light); color: var(--amber); }
+.renewal-urgent { background: var(--red-light); color: var(--red); }
+.renewal-expired { background: var(--red-light); color: var(--red); font-weight: 700; }
+
+/* Revenue health */
+.revenue-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+
+/* Footer */
+footer { text-align: center; color: var(--muted); font-size: .75rem; padding: 1.5rem 0; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useRef, useEffect } = React;
+
+const DASHBOARD_DATA = {};
+const PACKAGE_CONFIG = {};
+
+// ─── CHART.JS DEFAULTS (light theme) ────────────────────────────────
+Chart.defaults.color = '#6b7280';
+Chart.defaults.font.family = "'Inter', -apple-system, sans-serif";
+Chart.defaults.plugins.legend.labels.padding = 14;
+Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(255,255,255,.95)';
+Chart.defaults.plugins.tooltip.borderColor = 'rgba(79,70,229,.2)';
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.titleColor = '#111827';
+Chart.defaults.plugins.tooltip.bodyColor = '#374151';
+Chart.defaults.scale.grid.color = 'rgba(0,0,0,.06)';
+
+// ─── CHART BASE COMPONENT ───────────────────────────────────────────
+const ChartBase = ({ type, data, options, height = '16rem' }) => {
+  const ref = useRef(null);
+  const chartRef = useRef(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    chartRef.current?.destroy();
+    chartRef.current = new Chart(ref.current, {
+      type,
+      data: JSON.parse(JSON.stringify(data)),
+      options: { responsive: true, maintainAspectRatio: false, ...options },
+    });
+    return () => chartRef.current?.destroy();
+  }, [type, data, options]);
+  return <div style={{ height }}><canvas ref={ref} /></div>;
+};
+
+const CHART_COLORS = [
+  '#4f46e5', '#059669', '#d97706', '#dc2626', '#7c3aed',
+  '#0891b2', '#db2777', '#65a30d', '#9333ea'
+];
+
+// ─── HELPERS ─────────────────────────────────────────────────────────
+const fmtInt = (v) => v != null ? Number(v).toLocaleString() : '\u2014';
+const fmtCurrency = (v) => v != null ? `$${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '\u2014';
+const fmtBlended = (v) => v != null ? `$${Number(v).toFixed(2)}` : '\u2014';
+const fmtPct = (v) => v != null ? `${Number(v).toFixed(1)}%` : '\u2014';
+
+// ─── SORT HOOK ───────────────────────────────────────────────────────
+const useSort = (defaultKey, defaultAsc = false) => {
+  const [sortKey, setSortKey] = useState(defaultKey);
+  const [sortAsc, setSortAsc] = useState(defaultAsc);
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortAsc(!sortAsc);
+    else { setSortKey(key); setSortAsc(false); }
+  };
+  const sortIcon = (key) => sortKey === key ? (sortAsc ? ' \u2191' : ' \u2193') : '';
+  const sortFn = (rows) => [...rows].sort((a, b) => {
+    let av = a[sortKey], bv = b[sortKey];
+    if (av == null) av = -Infinity;
+    if (bv == null) bv = -Infinity;
+    if (typeof av === 'string') return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+    return sortAsc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
+  });
+  return { sortKey, toggleSort, sortIcon, sortFn };
+};
+
+// ─── STATUS HELPERS ──────────────────────────────────────────────────
+const StatusBadge = ({ status }) => {
+  const icons = { active: '\u{1F7E2}', terminated: '\u{1F534}', paused: '\u{1F7E1}' };
+  const cls = { active: 'status-active', terminated: 'status-terminated', paused: 'status-paused' };
+  return <span className={`status-badge ${cls[status] || ''}`}>{icons[status] || ''} {status}</span>;
+};
+
+const RenewalBadge = ({ days }) => {
+  if (days == null) return <span className="unassigned">&mdash;</span>;
+  if (days <= 0) return <span className="renewal-badge renewal-expired">{Math.abs(days)}d overdue</span>;
+  if (days < 30) return <span className="renewal-badge renewal-urgent">{days}d</span>;
+  if (days <= 90) return <span className="renewal-badge renewal-warn">{days}d</span>;
+  return <span className="renewal-badge renewal-safe">{days}d</span>;
+};
+
+// Check if a company is terminated (used in data tabs)
+const isTerminated = (companyName) => {
+  const contracts = PACKAGE_CONFIG.customer_contracts || {};
+  const contract = contracts[companyName];
+  return contract?.status === 'terminated';
+};
+
+// ─── TAB 1: DAILY DETAIL ────────────────────────────────────────────
+const DailyDetailTab = ({ data }) => {
+  const grid = data.daily_grid || [];
+  const dates = data.dates || [];
+  const { toggleSort, sortIcon, sortFn } = useSort('total');
+
+  const sorted = useMemo(() => sortFn(grid), [grid, sortFn]);
+
+  const sums = useMemo(() => {
+    const s = { total: 0, errors: 0, net: 0, invoice: 0 };
+    const dayTotals = {};
+    grid.forEach(r => {
+      s.total += r.total || 0;
+      s.errors += r.errors || 0;
+      s.net += r.net || 0;
+      if (r.invoice != null) s.invoice += r.invoice;
+      dates.forEach(d => {
+        dayTotals[d] = (dayTotals[d] || 0) + ((r.days || {})[d] || 0);
+      });
+    });
+    s.days = dayTotals;
+    s.blended = s.net > 0 ? s.invoice / s.net : null;
+    return s;
+  }, [grid, dates]);
+
+  const dayLabel = (d) => {
+    const parts = d.split('-');
+    return `${parseInt(parts[1])}/${parseInt(parts[2])}`;
+  };
+
+  const dailyChartData = useMemo(() => {
+    if (!dates.length || !grid.length) return null;
+    const top8 = [...grid].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 8);
+    const top8Names = new Set(top8.map(r => r.company_name));
+    const labels = dates.map(dayLabel);
+    const datasets = top8.map((r, i) => ({
+      label: r.company_name,
+      data: dates.map(d => (r.days || {})[d] || 0),
+      backgroundColor: CHART_COLORS[i] + 'cc',
+      borderRadius: 2,
+    }));
+    const otherData = dates.map(d => {
+      let sum = 0;
+      grid.forEach(r => {
+        if (!top8Names.has(r.company_name)) sum += (r.days || {})[d] || 0;
+      });
+      return sum;
+    });
+    if (otherData.some(v => v > 0)) {
+      datasets.push({
+        label: 'Other',
+        data: otherData,
+        backgroundColor: '#9ca3af99',
+        borderRadius: 2,
+      });
+    }
+    return { labels, datasets };
+  }, [grid, dates]);
+
+  return (
+    <div>
+      {dailyChartData && (
+        <div className="chart-section">
+          <ChartBase type="bar" height="20rem" data={dailyChartData} options={{
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              x: { stacked: true },
+              y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Calls' } }
+            }
+          }} />
+        </div>
+      )}
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onClick={() => toggleSort('company_name')}>Company{sortIcon('company_name')}</th>
+              {dates.map(d => (
+                <th key={d} className="day-col">{dayLabel(d)}</th>
+              ))}
+              <th className="group-start" onClick={() => toggleSort('total')}>Total{sortIcon('total')}</th>
+              <th onClick={() => toggleSort('errors')}>Errors{sortIcon('errors')}</th>
+              <th onClick={() => toggleSort('net')}>NET{sortIcon('net')}</th>
+              <th className="group-start">Mo. Min</th>
+              <th>$/Over</th>
+              <th onClick={() => toggleSort('invoice')}>Invoice{sortIcon('invoice')}</th>
+              <th onClick={() => toggleSort('blended')}>$/Call{sortIcon('blended')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r, i) => {
+              const terminated = r.status === 'terminated';
+              return (
+                <tr key={i} className={terminated ? 'row-terminated' : ''}>
+                  <td>{r.company_name}</td>
+                  {dates.map(d => {
+                    const v = (r.days || {})[d] || 0;
+                    return <td key={d} className="day-col">{v > 0 ? v : ''}</td>;
+                  })}
+                  <td className="group-start" style={{ fontWeight: 600 }}>{fmtInt(r.total)}</td>
+                  <td style={{ color: r.errors > 0 ? 'var(--red)' : undefined }}>{r.errors > 0 ? fmtInt(r.errors) : ''}</td>
+                  <td style={{ fontWeight: 600 }}>{fmtInt(r.net)}</td>
+                  <td className="group-start">{r.assigned ? fmtCurrency(r.monthly_price) : <span className="unassigned">&mdash;</span>}</td>
+                  <td>{r.assigned ? fmtCurrency(r.overage_rate) : <span className="unassigned">&mdash;</span>}</td>
+                  <td style={{ fontWeight: 600 }}>{r.invoice != null ? fmtCurrency(r.invoice) : <span className="unassigned">&mdash;</span>}</td>
+                  <td>{r.blended != null ? fmtBlended(r.blended) : <span className="unassigned">&mdash;</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>ALL CUSTOMERS</td>
+              {dates.map(d => (
+                <td key={d} className="day-col">{sums.days[d] > 0 ? fmtInt(sums.days[d]) : ''}</td>
+              ))}
+              <td className="group-start">{fmtInt(sums.total)}</td>
+              <td style={{ color: 'var(--red)' }}>{fmtInt(sums.errors)}</td>
+              <td>{fmtInt(sums.net)}</td>
+              <td className="group-start"></td>
+              <td></td>
+              <td>{fmtCurrency(sums.invoice)}</td>
+              <td>{sums.blended != null ? fmtBlended(sums.blended) : '\u2014'}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+// ─── TAB 2: MONTHLY VOLUME ──────────────────────────────────────────
+const MonthlyVolumeTab = ({ data }) => {
+  const rows = data.monthly_volume || [];
+  const months = data.months || [];
+  const { toggleSort, sortIcon, sortFn } = useSort('total');
+
+  const sorted = useMemo(() => sortFn(rows), [rows, sortFn]);
+
+  const sums = useMemo(() => {
+    const s = { total: 0, months: {} };
+    rows.forEach(r => {
+      s.total += r.total || 0;
+      months.forEach(m => {
+        s.months[m] = (s.months[m] || 0) + ((r.months || {})[m] || 0);
+      });
+    });
+    return s;
+  }, [rows, months]);
+
+  const monthLabel = (m) => {
+    const [y, mo] = m.split('-');
+    const names = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${names[parseInt(mo)]} ${y.slice(2)}`;
+  };
+
+  const volumeChartData = useMemo(() => {
+    if (!months.length) return null;
+    const labels = months.map(monthLabel);
+    const totals = months.map(m => sums.months[m] || 0);
+    return {
+      labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Total Calls',
+          data: totals,
+          backgroundColor: '#4f46e5aa',
+          borderRadius: 4,
+          order: 2,
+        },
+        {
+          type: 'line',
+          label: 'Trend',
+          data: totals,
+          borderColor: '#4f46e5',
+          backgroundColor: '#4f46e520',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointBackgroundColor: '#4f46e5',
+          borderWidth: 2,
+          order: 1,
+        }
+      ]
+    };
+  }, [months, sums]);
+
+  return (
+    <div>
+      {volumeChartData && (
+        <div className="chart-section">
+          <ChartBase type="bar" height="20rem" data={volumeChartData} options={{
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: 'Calls' } }
+            }
+          }} />
+        </div>
+      )}
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onClick={() => toggleSort('company_name')}>Company{sortIcon('company_name')}</th>
+              {months.map(m => (
+                <th key={m}>{monthLabel(m)}</th>
+              ))}
+              <th className="group-start" onClick={() => toggleSort('total')}>Total{sortIcon('total')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r, i) => {
+              const terminated = isTerminated(r.company_name);
+              return (
+                <tr key={i} className={terminated ? 'row-terminated' : ''}>
+                  <td>{r.company_name}</td>
+                  {months.map(m => {
+                    const v = (r.months || {})[m] || 0;
+                    return <td key={m}>{v > 0 ? fmtInt(v) : ''}</td>;
+                  })}
+                  <td className="group-start" style={{ fontWeight: 600 }}>{fmtInt(r.total)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>ALL CUSTOMERS</td>
+              {months.map(m => (
+                <td key={m}>{fmtInt(sums.months[m])}</td>
+              ))}
+              <td className="group-start">{fmtInt(sums.total)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+// ─── TAB 3: MONTHLY INVOICES ────────────────────────────────────────
+const MonthlyInvoicesTab = ({ data }) => {
+  const invoiceRows = data.monthly_invoices || [];
+  const months = data.months || [];
+  const [expanded, setExpanded] = useState({});
+
+  const toggle = (month) => setExpanded(prev => ({ ...prev, [month]: !prev[month] }));
+
+  const monthSummaries = useMemo(() => {
+    const summaries = {};
+    months.forEach(m => {
+      const s = { calls: 0, errors: 0, net: 0, invoice: 0, credit: 0, net_due: 0 };
+      invoiceRows.forEach(r => {
+        const d = (r.months || {})[m];
+        if (!d) return;
+        s.calls += d.calls || 0;
+        s.errors += d.errors || 0;
+        s.net += d.net || 0;
+        if (d.invoice != null) s.invoice += d.invoice;
+        if (d.credit) s.credit += d.credit;
+        if (d.net_due != null) s.net_due += d.net_due;
+      });
+      s.blended = s.net > 0 ? s.net_due / s.net : null;
+      s.has_credit = s.credit > 0;
+      summaries[m] = s;
+    });
+    return summaries;
+  }, [invoiceRows, months]);
+
+  const grandTotal = useMemo(() => {
+    const t = { calls: 0, errors: 0, net: 0, invoice: 0, credit: 0, net_due: 0 };
+    Object.values(monthSummaries).forEach(s => {
+      t.calls += s.calls;
+      t.errors += s.errors;
+      t.net += s.net;
+      t.invoice += s.invoice;
+      t.credit += s.credit;
+      t.net_due += s.net_due;
+    });
+    t.blended = t.net > 0 ? t.net_due / t.net : null;
+    return t;
+  }, [monthSummaries]);
+
+  const monthLabel = (m) => {
+    const [y, mo] = m.split('-');
+    const names = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${names[parseInt(mo)]} ${y}`;
+  };
+
+  const revenueChartData = useMemo(() => {
+    if (!months.length) return null;
+    const labels = months.map(monthLabel);
+    const grossData = months.map(m => monthSummaries[m]?.invoice || 0);
+    const creditData = months.map(m => -(monthSummaries[m]?.credit || 0));
+    const netData = months.map(m => monthSummaries[m]?.net_due || 0);
+    return {
+      labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Gross Invoice',
+          data: grossData,
+          backgroundColor: '#d97706aa',
+          borderRadius: 4,
+          order: 2,
+        },
+        {
+          type: 'bar',
+          label: 'Credits',
+          data: creditData,
+          backgroundColor: '#059669aa',
+          borderRadius: 4,
+          order: 3,
+        },
+        {
+          type: 'line',
+          label: 'Net Due',
+          data: netData,
+          borderColor: '#4f46e5',
+          backgroundColor: '#4f46e520',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 4,
+          pointBackgroundColor: '#4f46e5',
+          borderWidth: 2,
+          order: 1,
+        }
+      ]
+    };
+  }, [months, monthSummaries]);
+
+  return (
+    <div>
+      {revenueChartData && (
+        <div className="chart-section">
+          <ChartBase type="bar" height="20rem" data={revenueChartData} options={{
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              y: { title: { display: true, text: 'Amount ($)' },
+                ticks: { callback: (v) => '$' + Number(v).toLocaleString() }
+              }
+            }
+          }} />
+        </div>
+      )}
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style={{ textAlign: 'left' }}>Month / Company</th>
+              <th>Total Calls</th>
+              <th>Errors</th>
+              <th>NET</th>
+              <th>Invoice</th>
+              <th>Credits</th>
+              <th>Net Due</th>
+              <th>$/Call</th>
+            </tr>
+          </thead>
+          <tbody>
+            {months.slice().reverse().map(m => {
+              const s = monthSummaries[m];
+              const isOpen = expanded[m];
+              return (
+                <React.Fragment key={m}>
+                  <tr className="expand-row" onClick={() => toggle(m)}>
+                    <td>{isOpen ? '\u25BC' : '\u25B6'} {monthLabel(m)}</td>
+                    <td>{fmtInt(s.calls)}</td>
+                    <td style={{ color: s.errors > 0 ? 'var(--red)' : undefined }}>{fmtInt(s.errors)}</td>
+                    <td style={{ fontWeight: 600 }}>{fmtInt(s.net)}</td>
+                    <td>{fmtCurrency(s.invoice)}</td>
+                    <td>{s.has_credit ? <span className="credit-badge">-{fmtCurrency(s.credit)}</span> : '\u2014'}</td>
+                    <td style={{ fontWeight: 600 }}>{fmtCurrency(s.net_due)}</td>
+                    <td>{s.blended != null ? fmtBlended(s.blended) : '\u2014'}</td>
+                  </tr>
+                  {isOpen && invoiceRows.map((r, ri) => {
+                    const d = (r.months || {})[m];
+                    if (!d || d.calls === 0) return null;
+                    const terminated = d.status === 'terminated' || isTerminated(r.company_name);
+                    return (
+                      <tr key={`${m}-${ri}`} className={`child-row ${terminated ? 'row-terminated' : ''}`}>
+                        <td>{r.company_name}</td>
+                        <td>{fmtInt(d.calls)}</td>
+                        <td style={{ color: d.errors > 0 ? 'var(--red)' : undefined }}>{d.errors > 0 ? fmtInt(d.errors) : ''}</td>
+                        <td>{fmtInt(d.net)}</td>
+                        <td>{d.invoice != null ? fmtCurrency(d.invoice) : <span className="unassigned">&mdash;</span>}</td>
+                        <td>{d.credit ? <span className="credit-badge">-{fmtCurrency(d.credit)}</span> : '\u2014'}</td>
+                        <td>{d.net_due != null ? fmtCurrency(d.net_due) : <span className="unassigned">&mdash;</span>}</td>
+                        <td>{d.blended != null ? fmtBlended(d.blended) : <span className="unassigned">&mdash;</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>TOTAL ({months.length} months)</td>
+              <td>{fmtInt(grandTotal.calls)}</td>
+              <td style={{ color: 'var(--red)' }}>{fmtInt(grandTotal.errors)}</td>
+              <td>{fmtInt(grandTotal.net)}</td>
+              <td>{fmtCurrency(grandTotal.invoice)}</td>
+              <td>{grandTotal.credit > 0 ? <span className="credit-badge">-{fmtCurrency(grandTotal.credit)}</span> : '\u2014'}</td>
+              <td>{fmtCurrency(grandTotal.net_due)}</td>
+              <td>{grandTotal.blended != null ? fmtBlended(grandTotal.blended) : '\u2014'}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+// ─── PACKAGE CONSTANTS ───────────────────────────────────────────────
+const PACKAGE_NAMES = Object.keys(PACKAGE_CONFIG.packages || {});
+const TIER_ORDER = {};
+PACKAGE_NAMES.forEach((p, i) => { TIER_ORDER[p] = i; });
+
+// ─── TAB 4: CONTRACTS (Read-Only from Unified Config) ───────────────
+const ContractsTab = ({ data }) => {
+  const contracts = data.contracts || [];
+  const alerts = data.contract_alerts || {};
+  const { toggleSort, sortIcon, sortFn } = useSort('company_name', true);
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const filtered = useMemo(() => {
+    let rows = contracts;
+    if (statusFilter !== 'all') {
+      rows = rows.filter(r => r.status === statusFilter);
+    }
+    return sortFn(rows);
+  }, [contracts, statusFilter, sortFn]);
+
+  const counts = useMemo(() => ({
+    all: contracts.length,
+    active: contracts.filter(r => r.status === 'active').length,
+    terminated: contracts.filter(r => r.status === 'terminated').length,
+    paused: contracts.filter(r => r.status === 'paused').length,
+  }), [contracts]);
+
+  const totalCARR = useMemo(() =>
+    contracts.filter(r => r.status === 'active').reduce((s, r) => s + (r.carr || 0), 0),
+  [contracts]);
+
+  const exportCSV = () => {
+    const headers = ['Company','Package','Status','Contracted Calls','CARR','Monthly Price','Overage Rate','Contract Start','Renewal Date','Term Months','Days to Renewal','Utilization %','Notes'];
+    const rows = filtered.map(r => {
+      return [r.company_name, r.package, r.status, r.contracted_calls, r.carr, r.monthly_price, r.overage_rate, r.contract_start, r.renewal_date, r.term_months, r.days_to_renewal ?? '', r.utilization_pct ?? '', r.notes || ''].map(v => {
+        const s = String(v);
+        return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+      }).join(',');
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'contracts.csv'; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div>
+      <div className="contracts-toolbar">
+        <div className="insights-cards" style={{ marginBottom: 0, flex: '1 1 auto' }}>
+          <div className="insight-card">
+            <div className="label">Active Contracts</div>
+            <div className="value" style={{ color: 'var(--green)' }}>{counts.active}</div>
+          </div>
+          <div className="insight-card">
+            <div className="label">Active CARR</div>
+            <div className="value">{fmtCurrency(totalCARR)}</div>
+          </div>
+          <div className={`insight-card ${counts.terminated > 0 ? 'critical' : ''}`}>
+            <div className="label">Terminated</div>
+            <div className="value">{counts.terminated}</div>
+          </div>
+          <div className={`insight-card ${(alerts.upcoming_renewals || []).length > 0 ? 'warn' : ''}`}>
+            <div className="label">Renewals (60d)</div>
+            <div className="value">{(alerts.upcoming_renewals || []).length}</div>
+          </div>
+        </div>
+      </div>
+      <div className="contracts-toolbar">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+          style={{ padding: '.4rem .75rem', borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontFamily: 'inherit', fontSize: '.8rem' }}>
+          <option value="all">All ({counts.all})</option>
+          <option value="active">Active ({counts.active})</option>
+          <option value="terminated">Terminated ({counts.terminated})</option>
+          <option value="paused">Paused ({counts.paused})</option>
+        </select>
+        <button className="btn-muted" onClick={exportCSV}>Export CSV</button>
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style={{ textAlign: 'left' }} onClick={() => toggleSort('company_name')}>Company{sortIcon('company_name')}</th>
+              <th onClick={() => toggleSort('status')}>Status{sortIcon('status')}</th>
+              <th onClick={() => toggleSort('package')}>Package{sortIcon('package')}</th>
+              <th onClick={() => toggleSort('contracted_calls')}>Contracted{sortIcon('contracted_calls')}</th>
+              <th onClick={() => toggleSort('carr')}>CARR{sortIcon('carr')}</th>
+              <th onClick={() => toggleSort('monthly_price')}>Mo. Price{sortIcon('monthly_price')}</th>
+              <th onClick={() => toggleSort('overage_rate')}>$/Over{sortIcon('overage_rate')}</th>
+              <th onClick={() => toggleSort('contract_start')}>Start{sortIcon('contract_start')}</th>
+              <th onClick={() => toggleSort('days_to_renewal')}>Renewal{sortIcon('days_to_renewal')}</th>
+              <th onClick={() => toggleSort('utilization_pct')}>Util %{sortIcon('utilization_pct')}</th>
+              <th style={{ textAlign: 'left' }}>Go-Live</th>
+              <th style={{ textAlign: 'left' }}>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((r, i) => (
+              <tr key={i} className={r.status === 'terminated' ? 'row-terminated' : ''}>
+                <td>{r.company_name}</td>
+                <td><StatusBadge status={r.status} /></td>
+                <td>{r.package}</td>
+                <td>{fmtInt(r.contracted_calls)}</td>
+                <td>{fmtCurrency(r.carr)}</td>
+                <td>{fmtCurrency(r.monthly_price)}</td>
+                <td>{fmtCurrency(r.overage_rate)}</td>
+                <td>{r.contract_start || '\u2014'}</td>
+                <td><RenewalBadge days={r.days_to_renewal} /></td>
+                <td style={{
+                  fontWeight: 600,
+                  color: r.utilization_pct > 100 ? 'var(--red)' : r.utilization_pct > 80 ? 'var(--amber)' : 'var(--green)'
+                }}>{fmtPct(r.utilization_pct)}</td>
+                <td style={{ textAlign: 'left' }}>
+                  {r.go_live_status ? (
+                    <span className={r.days_pushed > 0 ? 'badge-warning' : 'badge-fit'}>{r.go_live_status}</span>
+                  ) : '\u2014'}
+                </td>
+                <td style={{ textAlign: 'left' }}>{r.notes || '\u2014'}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>{filtered.length} contracts</td>
+              <td></td>
+              <td></td>
+              <td>{fmtInt(filtered.reduce((s, r) => s + (r.contracted_calls || 0), 0))}</td>
+              <td>{fmtCurrency(filtered.reduce((s, r) => s + (r.carr || 0), 0))}</td>
+              <td>{fmtCurrency(filtered.reduce((s, r) => s + (r.monthly_price || 0), 0))}</td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+// ─── TAB 5: INSIGHTS ──────────────────────────────────────────────
+const InsightsTab = ({ data }) => {
+  const contracts = data.contracts || [];
+  const alerts = data.contract_alerts || {};
+  const volumeRows = data.monthly_volume || [];
+  const invoiceRows = data.monthly_invoices || [];
+  const months = data.months || [];
+  const packages = PACKAGE_CONFIG.packages || {};
+
+  const currentMonth = useMemo(() => {
+    if (!data.period?.end) return null;
+    const parts = data.period.end.split('-');
+    return `${parts[0]}-${parts[1]}`;
+  }, [data.period]);
+
+  const completeMonths = useMemo(() => months.filter(m => m !== currentMonth), [months, currentMonth]);
+  const last3 = useMemo(() => completeMonths.slice(-3), [completeMonths]);
+
+  const volumeByCompany = useMemo(() => {
+    const map = {};
+    volumeRows.forEach(r => { map[r.company_name] = r.months || {}; });
+    return map;
+  }, [volumeRows]);
+
+  const invoiceByCompany = useMemo(() => {
+    const map = {};
+    invoiceRows.forEach(r => { map[r.company_name] = r.months || {}; });
+    return map;
+  }, [invoiceRows]);
+
+  const getAvg3mo = (name) => {
+    const vol = volumeByCompany[name] || {};
+    const vals = last3.map(m => vol[m] || 0);
+    if (vals.length === 0) return 0;
+    return vals.reduce((s, v) => s + v, 0) / vals.length;
+  };
+
+  const recommendTier = (avg) => {
+    const pkgList = PACKAGE_NAMES.map(p => ({ name: p, calls: packages[p]?.included_calls || 0 }));
+    pkgList.sort((a, b) => a.calls - b.calls);
+    for (const p of pkgList) {
+      if (avg <= p.calls) return p.name;
+    }
+    return pkgList[pkgList.length - 1]?.name || 'Unknown';
+  };
+
+  // ── Section A: Contract Lifecycle KPIs ──
+  const lifecycleCards = useMemo(() => ({
+    active: contracts.filter(r => r.status === 'active').length,
+    terminated: contracts.filter(r => r.status === 'terminated').length,
+    paused: contracts.filter(r => r.status === 'paused').length,
+    upcomingRenewals: (alerts.upcoming_renewals || []).length,
+    expired: (alerts.expired || []).length,
+    totalCARR: contracts.filter(r => r.status === 'active').reduce((s, r) => s + (r.carr || 0), 0),
+  }), [contracts, alerts]);
+
+  // ── Section B: Package Fit ──
+  const contractMap = useMemo(() => {
+    const map = {};
+    contracts.forEach(r => { map[r.company_name] = r; });
+    return map;
+  }, [contracts]);
+
+  const packageFitRows = useMemo(() => {
+    const allNames = new Set([...Object.keys(volumeByCompany), ...contracts.map(r => r.company_name)]);
+    return [...allNames].map(name => {
+      const avg = getAvg3mo(name);
+      const rec = recommendTier(avg);
+      const contract = contractMap[name];
+      const current = contract?.package || null;
+      let status = 'Unassigned';
+      if (current) {
+        const curIdx = TIER_ORDER[current] ?? -1;
+        const recIdx = TIER_ORDER[rec] ?? -1;
+        if (recIdx > curIdx) status = 'Upgrade';
+        else if (recIdx < curIdx) status = 'Downgrade';
+        else status = 'Fit';
+      }
+      return { company_name: name, current, recommended: rec, avg3mo: Math.round(avg), status };
+    }).sort((a, b) => {
+      const order = { Upgrade: 0, Unassigned: 1, Downgrade: 2, Fit: 3 };
+      return (order[a.status] ?? 9) - (order[b.status] ?? 9) || a.company_name.localeCompare(b.company_name);
+    });
+  }, [contracts, contractMap, volumeByCompany, last3]);
+
+  // ── Section C: Volume Trend Signals ──
+  const volumeTrendRows = useMemo(() => {
+    if (last3.length < 2) return [];
+    const recentM = last3[last3.length - 1];
+    const priorM = last3[last3.length - 2];
+    return Object.entries(volumeByCompany).map(([name, mData]) => {
+      const recent = mData[recentM] || 0;
+      const prior = mData[priorM] || 0;
+      const mom = prior > 0 ? ((recent / prior - 1) * 100) : null;
+      const vals = last3.map(m => mData[m] || 0);
+      let trend = 'Stable';
+      if (vals.length >= 3) {
+        const allUp = vals.every((v, i) => i === 0 || v > vals[i - 1]);
+        const allDown = vals.every((v, i) => i === 0 || v < vals[i - 1]);
+        if (allUp) trend = 'Growing';
+        if (allDown) trend = 'Declining';
+      }
+      let signal = null;
+      if (trend === 'Declining' || (mom != null && mom <= -20)) signal = 'Volume Drop';
+      else if (mom != null && mom >= 30) signal = 'Growth Spike';
+      return { company_name: name, recent, prior, mom, trend, signal };
+    }).sort((a, b) => {
+      if (a.signal && !b.signal) return -1;
+      if (!a.signal && b.signal) return 1;
+      return (b.recent || 0) - (a.recent || 0);
+    });
+  }, [volumeByCompany, last3]);
+
+  // ── Section D: Error Rate Analysis ──
+  const errorRateRows = useMemo(() => {
+    if (last3.length === 0) return [];
+    const recentM = last3[last3.length - 1];
+    return Object.entries(invoiceByCompany).map(([name, mData]) => {
+      const d = mData[recentM];
+      if (!d || !d.calls) return null;
+      const errors = d.errors || 0;
+      const total = d.calls;
+      const rate = (errors / total) * 100;
+      const rates = last3.map(m => {
+        const md = mData[m];
+        if (!md || !md.calls) return null;
+        return ((md.errors || 0) / md.calls) * 100;
+      }).filter(r => r !== null);
+      let trend = 'Stable';
+      if (rates.length >= 3) {
+        const allDown = rates.every((v, i) => i === 0 || v <= rates[i - 1]);
+        const allUp = rates.every((v, i) => i === 0 || v >= rates[i - 1]);
+        if (allDown) trend = 'Improving';
+        if (allUp) trend = 'Worsening';
+      }
+      let status = null;
+      if (rate > 10) status = 'Critical';
+      else if (rate > 5) status = 'Warning';
+      return { company_name: name, errors, total, rate, trend, status };
+    }).filter(Boolean).sort((a, b) => b.rate - a.rate);
+  }, [invoiceByCompany, last3]);
+
+  // ── Section E: Revenue Health (MRR waterfall) ──
+  const mrrWaterfall = useMemo(() => {
+    if (completeMonths.length < 2) return [];
+    const monthlyMRR = {};
+    completeMonths.forEach(m => {
+      const companyMRRs = {};
+      invoiceRows.forEach(r => {
+        const d = (r.months || {})[m];
+        if (d && d.net_due != null) companyMRRs[r.company_name] = d.net_due;
+      });
+      monthlyMRR[m] = companyMRRs;
+    });
+
+    const waterfall = [];
+    for (let i = 1; i < completeMonths.length; i++) {
+      const prev = completeMonths[i - 1];
+      const curr = completeMonths[i];
+      const prevMRR = monthlyMRR[prev] || {};
+      const currMRR = monthlyMRR[curr] || {};
+      const allNames = new Set([...Object.keys(prevMRR), ...Object.keys(currMRR)]);
+
+      let startingMRR = Object.values(prevMRR).reduce((s, v) => s + v, 0);
+      let newMRR = 0, expansion = 0, contraction = 0, churn = 0;
+
+      allNames.forEach(name => {
+        const p = prevMRR[name] || 0;
+        const c = currMRR[name] || 0;
+        if (p === 0 && c > 0) newMRR += c;
+        else if (p > 0 && c === 0) churn += p;
+        else if (c > p) expansion += (c - p);
+        else if (c < p) contraction += (p - c);
+      });
+
+      const endingMRR = startingMRR + newMRR + expansion - contraction - churn;
+      const nrr = startingMRR > 0 ? ((endingMRR - newMRR) / startingMRR * 100) : 100;
+
+      waterfall.push({
+        month: curr,
+        starting: Math.round(startingMRR),
+        new: Math.round(newMRR),
+        expansion: Math.round(expansion),
+        contraction: Math.round(contraction),
+        churn: Math.round(churn),
+        ending: Math.round(endingMRR),
+        nrr: Math.round(nrr * 10) / 10,
+      });
+    }
+    return waterfall;
+  }, [completeMonths, invoiceRows]);
+
+  // ── Summary Cards ──
+  const insightCards = useMemo(() => ({
+    needUpgrade: packageFitRows.filter(r => r.status === 'Upgrade').length,
+    couldDowngrade: packageFitRows.filter(r => r.status === 'Downgrade').length,
+    volumeDeclining: volumeTrendRows.filter(r => r.trend === 'Declining').length,
+    highErrorRate: errorRateRows.filter(r => r.status === 'Critical' || r.status === 'Warning').length,
+  }), [packageFitRows, volumeTrendRows, errorRateRows]);
+
+  // ── Package Distribution Chart ──
+  const distChartData = useMemo(() => {
+    const counts = {};
+    PACKAGE_NAMES.forEach(p => { counts[p] = 0; });
+    counts['Unassigned'] = 0;
+    contracts.forEach(r => {
+      if (r.status !== 'active') return;
+      if (r.package && counts.hasOwnProperty(r.package)) counts[r.package]++;
+      else counts.Unassigned++;
+    });
+    // Remove zero entries
+    const labels = Object.keys(counts).filter(k => counts[k] > 0);
+    const data = labels.map(k => counts[k]);
+    const colors = ['#4f46e5', '#059669', '#d97706', '#dc2626', '#7c3aed', '#9ca3af'];
+    return {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: labels.map((_, i) => colors[i % colors.length]),
+        borderWidth: 0,
+      }]
+    };
+  }, [contracts]);
+
+  const statusBadge = (s) => {
+    const cls = { Upgrade: 'badge-upgrade', Downgrade: 'badge-downgrade', Fit: 'badge-fit', Unassigned: 'badge-unassigned' };
+    return <span className={cls[s] || 'badge-unassigned'}>{s}</span>;
+  };
+
+  const monthLabel = (m) => {
+    const [y, mo] = m.split('-');
+    const names = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${names[parseInt(mo)]} ${y.slice(2)}`;
+  };
+
+  return (
+    <div>
+      {/* Contract Lifecycle Section */}
+      <div className="insights-section">
+        <h3>Contract Lifecycle</h3>
+        <div className="insights-cards">
+          <div className="insight-card ok">
+            <div className="label">Active Contracts</div>
+            <div className="value">{lifecycleCards.active}</div>
+          </div>
+          <div className={`insight-card ${lifecycleCards.terminated > 0 ? 'critical' : ''}`}>
+            <div className="label">Terminated</div>
+            <div className="value">{lifecycleCards.terminated}</div>
+          </div>
+          <div className={`insight-card ${lifecycleCards.upcomingRenewals > 0 ? 'warn' : ''}`}>
+            <div className="label">Renewals (60d)</div>
+            <div className="value">{lifecycleCards.upcomingRenewals}</div>
+          </div>
+          <div className={`insight-card ${lifecycleCards.expired > 0 ? 'critical' : ''}`}>
+            <div className="label">Expired (Overdue)</div>
+            <div className="value">{lifecycleCards.expired}</div>
+          </div>
+        </div>
+
+        {/* Upcoming Renewals Table */}
+        {(alerts.upcoming_renewals || []).length > 0 && (
+          <div style={{ marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '.85rem', marginBottom: '.5rem' }}>Upcoming Renewals</h3>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'left' }}>Company</th>
+                    <th>Renewal Date</th>
+                    <th>Days Left</th>
+                    <th>CARR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(alerts.upcoming_renewals || []).map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.company_name}</td>
+                      <td>{r.renewal_date}</td>
+                      <td><RenewalBadge days={r.days_to_renewal} /></td>
+                      <td>{fmtCurrency(r.carr)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Expired Contracts Table */}
+        {(alerts.expired || []).length > 0 && (
+          <div style={{ marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '.85rem', marginBottom: '.5rem' }}>Expired Contracts (Renewal Overdue)</h3>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'left' }}>Company</th>
+                    <th>Renewal Date</th>
+                    <th>Days Overdue</th>
+                    <th>CARR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(alerts.expired || []).map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.company_name}</td>
+                      <td>{r.renewal_date}</td>
+                      <td><span className="badge-critical">{r.days_overdue}d</span></td>
+                      <td>{fmtCurrency(r.carr)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Pushed Go-Lives Table */}
+        {(alerts.pushed_go_lives || []).length > 0 && (
+          <div style={{ marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '.85rem', marginBottom: '.5rem' }}>Pushed Go-Lives</h3>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'left' }}>Company</th>
+                    <th>Original Go-Live</th>
+                    <th>Actual Start</th>
+                    <th>Days Pushed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(alerts.pushed_go_lives || []).map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.company_name}</td>
+                      <td>{r.original_go_live}</td>
+                      <td>{r.actual_start}</td>
+                      <td><span className="badge-warning">+{r.days_pushed}d</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Revenue Health Section */}
+      {mrrWaterfall.length > 0 && (
+        <div className="insights-section">
+          <h3>Revenue Health (MRR Waterfall)</h3>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: 'left' }}>Month</th>
+                  <th>Starting MRR</th>
+                  <th>+ New</th>
+                  <th>+ Expansion</th>
+                  <th>- Contraction</th>
+                  <th>- Churn</th>
+                  <th>Ending MRR</th>
+                  <th>NRR %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mrrWaterfall.map((r, i) => (
+                  <tr key={i}>
+                    <td>{monthLabel(r.month)}</td>
+                    <td>{fmtCurrency(r.starting)}</td>
+                    <td style={{ color: r.new > 0 ? 'var(--green)' : undefined }}>{r.new > 0 ? `+${fmtCurrency(r.new)}` : '\u2014'}</td>
+                    <td style={{ color: r.expansion > 0 ? 'var(--green)' : undefined }}>{r.expansion > 0 ? `+${fmtCurrency(r.expansion)}` : '\u2014'}</td>
+                    <td style={{ color: r.contraction > 0 ? 'var(--amber)' : undefined }}>{r.contraction > 0 ? `-${fmtCurrency(r.contraction)}` : '\u2014'}</td>
+                    <td style={{ color: r.churn > 0 ? 'var(--red)' : undefined }}>{r.churn > 0 ? `-${fmtCurrency(r.churn)}` : '\u2014'}</td>
+                    <td style={{ fontWeight: 600 }}>{fmtCurrency(r.ending)}</td>
+                    <td style={{
+                      fontWeight: 600,
+                      color: r.nrr >= 100 ? 'var(--green)' : r.nrr >= 90 ? 'var(--amber)' : 'var(--red)'
+                    }}>{r.nrr}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Operational Insights Cards */}
+      <div className="insights-cards">
+        <div className={`insight-card ${insightCards.needUpgrade > 0 ? 'warn' : ''}`}>
+          <div className="label">Need Upgrade</div>
+          <div className="value">{insightCards.needUpgrade}</div>
+        </div>
+        <div className={`insight-card ${insightCards.couldDowngrade > 0 ? 'ok' : ''}`}>
+          <div className="label">Could Downgrade</div>
+          <div className="value">{insightCards.couldDowngrade}</div>
+        </div>
+        <div className={`insight-card ${insightCards.volumeDeclining > 0 ? 'warn' : ''}`}>
+          <div className="label">Volume Declining</div>
+          <div className="value">{insightCards.volumeDeclining}</div>
+        </div>
+        <div className={`insight-card ${insightCards.highErrorRate > 0 ? 'critical' : ''}`}>
+          <div className="label">High Error Rate</div>
+          <div className="value">{insightCards.highErrorRate}</div>
+        </div>
+      </div>
+
+      <div className="insights-section">
+        <h3>Package Distribution</h3>
+        <div className="chart-section" style={{ maxWidth: '400px' }}>
+          <ChartBase type="doughnut" height="14rem" data={distChartData} options={{
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            cutout: '55%'
+          }} />
+        </div>
+      </div>
+
+      <div className="insights-section">
+        <h3>Package Fit Recommendations</h3>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left' }}>Company</th>
+                <th>Current Pkg</th>
+                <th>Recommended</th>
+                <th>3mo Avg Calls</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {packageFitRows.map((r, i) => (
+                <tr key={i}>
+                  <td>{r.company_name}</td>
+                  <td>{r.current || <span className="unassigned">&mdash;</span>}</td>
+                  <td>{r.recommended}</td>
+                  <td>{fmtInt(r.avg3mo)}</td>
+                  <td>{statusBadge(r.status)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="insights-section">
+        <h3>Volume Trend Signals</h3>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left' }}>Company</th>
+                <th>Recent Mo</th>
+                <th>Prior Mo</th>
+                <th>MoM %</th>
+                <th>3mo Trend</th>
+                <th>Signal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {volumeTrendRows.map((r, i) => (
+                <tr key={i}>
+                  <td>{r.company_name}</td>
+                  <td>{fmtInt(r.recent)}</td>
+                  <td>{fmtInt(r.prior)}</td>
+                  <td style={{ color: r.mom != null && r.mom < 0 ? 'var(--red)' : r.mom != null && r.mom > 0 ? 'var(--green)' : undefined }}>
+                    {r.mom != null ? `${r.mom > 0 ? '+' : ''}${r.mom.toFixed(1)}%` : '\u2014'}
+                  </td>
+                  <td>{r.trend}</td>
+                  <td>
+                    {r.signal === 'Volume Drop' && <span className="badge-warning">{r.signal}</span>}
+                    {r.signal === 'Growth Spike' && <span className="badge-upgrade">{r.signal}</span>}
+                    {!r.signal && '\u2014'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="insights-section">
+        <h3>Error Rate Analysis</h3>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left' }}>Company</th>
+                <th>Errors</th>
+                <th>Total</th>
+                <th>Error Rate</th>
+                <th>Trend</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {errorRateRows.map((r, i) => (
+                <tr key={i}>
+                  <td>{r.company_name}</td>
+                  <td style={{ color: r.errors > 0 ? 'var(--red)' : undefined }}>{fmtInt(r.errors)}</td>
+                  <td>{fmtInt(r.total)}</td>
+                  <td style={{ fontWeight: 600, color: r.rate > 10 ? 'var(--red)' : r.rate > 5 ? 'var(--amber)' : undefined }}>
+                    {r.rate.toFixed(1)}%
+                  </td>
+                  <td>{r.trend}</td>
+                  <td>
+                    {r.status === 'Critical' && <span className="badge-critical">{r.status}</span>}
+                    {r.status === 'Warning' && <span className="badge-warning">{r.status}</span>}
+                    {!r.status && '\u2014'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── MAIN APP ────────────────────────────────────────────────────────
+const App = () => {
+  const data = DASHBOARD_DATA;
+  const [activeTab, setActiveTab] = useState('daily');
+
+  const tabs = [
+    { id: 'daily', label: 'Daily Detail' },
+    { id: 'monthly', label: 'Monthly Volume' },
+    { id: 'invoices', label: 'Monthly Invoices' },
+    { id: 'contracts', label: `Contracts (${(data.contracts || []).length})` },
+    { id: 'insights', label: 'Insights' },
+  ];
+
+  return (
+    <>
+      <header>
+        <div className="container">
+          <h1><span className="logo">HOAi</span> Billing Dashboard</h1>
+          <div className="meta">
+            <span>{data.period?.start} to {data.period?.end}</span>
+            {' \u00b7 '}
+            <span>Updated: {data.generated_at ? new Date(data.generated_at).toLocaleString() : 'N/A'}</span>
+          </div>
+        </div>
+      </header>
+
+      <nav>
+        <div className="container">
+          {tabs.map(tab => (
+            <button key={tab.id}
+              className={activeTab === tab.id ? 'active' : ''}
+              onClick={() => setActiveTab(tab.id)}>
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <main className="container">
+        {activeTab === 'daily' && <DailyDetailTab data={data} />}
+        {activeTab === 'monthly' && <MonthlyVolumeTab data={data} />}
+        {activeTab === 'invoices' && <MonthlyInvoicesTab data={data} />}
+        {activeTab === 'contracts' && <ContractsTab data={data} />}
+        {activeTab === 'insights' && <InsightsTab data={data} />}
+      </main>
+
+      <footer>
+        <div className="container">
+          HOAi Billing Dashboard &middot; Internal Use Only &middot; Data from Supabase + Unified Config &middot; {data.period?.start} to {data.period?.end}
+        </div>
+      </footer>
+    </>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

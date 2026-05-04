@@ -1,0 +1,14 @@
+{
+  "thresholds": {
+    "utilization_warn_pct": 80,
+    "utilization_critical_pct": 100,
+    "error_rate_target_pct": 5,
+    "error_rate_warn_pct": 10
+  },
+  "display": {
+    "history_months": 6,
+    "top_roi_count": 10,
+    "refresh_interval_minutes": 30
+  },
+  "credits": {}
+}
